@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Results</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; padding: 30px; }
+  .container { max-width: 750px; margin: auto; }
+  h1 { text-align: center; color: #2c3e50; margin-bottom: 8px; }
+  p.sub { text-align: center; color: #7f8c8d; margin-bottom: 24px; font-size: 0.9rem; }
+  .summary { display: flex; gap: 16px; margin-bottom: 20px; }
+  .stat { flex: 1; background: white; border-radius: 10px; padding: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .stat .val { font-size: 2rem; font-weight: bold; color: #6c63ff; }
+  .stat .lbl { font-size: 0.8rem; color: #999; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  th { background: #2c3e50; color: white; padding: 13px 16px; text-align: left; font-size: 0.88rem; }
+  td { padding: 12px 16px; font-size: 0.9rem; border-bottom: 1px solid #f2f2f2; }
+  tr:last-child td { border: none; }
+  tr:hover td { background: #f9f9f9; }
+  .pass { background: #eafaf1; color: #1e8449; font-weight: 700; padding: 3px 12px; border-radius: 12px; font-size: 0.8rem; }
+  .fail { background: #fdf2f2; color: #c0392b; font-weight: 700; padding: 3px 12px; border-radius: 12px; font-size: 0.8rem; }
+  .rank { font-weight: bold; color: #6c63ff; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📊 Student Results</h1>
+  <p class="sub">Pass mark: 50 | Scores computed from JSON</p>
+  <div class="summary" id="summary"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Name</th>
+        <th>Maths</th>
+        <th>English</th>
+        <th>Science</th>
+        <th>Average</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<script>
+// ─── Step 1: JSON data (as string to simulate parsing) ────────
+const jsonString = `[
+  { "name": "Amaka Obi",    "maths": 78, "english": 65, "science": 82 },
+  { "name": "Chidi Eze",    "maths": 45, "english": 50, "science": 38 },
+  { "name": "Aloba Ridwan", "maths": 90, "english": 88, "science": 94 },
+  { "name": "Emeka Nwosu",  "maths": 55, "english": 47, "science": 60 },
+  { "name": "Ngozi Adaora", "maths": 30, "english": 42, "science": 35 },
+  { "name": "Kola Adeyemi", "maths": 72, "english": 80, "science": 69 },
+  { "name": "Blessing Udo", "maths": 88, "english": 91, "science": 85 }
+]`;
+
+// ─── Step 2: Parse the JSON string ───────────────────────────
+const students = JSON.parse(jsonString);
+
+// ─── Step 3: Compute average & status for each student ───────
+const PASS_MARK = 50;
+const results = students
+  .map(s => ({
+    ...s,
+    average: +((s.maths + s.english + s.science) / 3).toFixed(1),
+    status:  (s.maths + s.english + s.science) / 3 >= PASS_MARK ? 'Pass' : 'Fail'
+  }))
+  .sort((a, b) => b.average - a.average); // rank by average
+
+// ─── Step 4: Summary stats ────────────────────────────────────
+const passed    = results.filter(r => r.status === 'Pass').length;
+const classAvg  = (results.reduce((sum, r) => sum + r.average, 0) / results.length).toFixed(1);
+const highest   = results[0].average;
+
+document.getElementById('summary').innerHTML = `
+  <div class="stat"><div class="val">${results.length}</div><div class="lbl">Students</div></div>
+  <div class="stat"><div class="val">${passed}</div><div class="lbl">Passed</div></div>
+  <div class="stat"><div class="val">${results.length - passed}</div><div class="lbl">Failed</div></div>
+  <div class="stat"><div class="val">${classAvg}</div><div class="lbl">Class Average</div></div>
+  <div class="stat"><div class="val">${highest}</div><div class="lbl">Highest Score</div></div>
+`;
+
+// ─── Step 5: Render table ─────────────────────────────────────
+document.getElementById('tableBody').innerHTML = results.map((r, i) => `
+  <tr>
+    <td class="rank">#${i + 1}</td>
+    <td>${r.name}</td>
+    <td>${r.maths}</td>
+    <td>${r.english}</td>
+    <td>${r.science}</td>
+    <td><strong>${r.average}</strong></td>
+    <td><span class="${r.status.toLowerCase()}">${r.status}</span></td>
+  </tr>`).join('');
+</script>
+</body>
+</html>

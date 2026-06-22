@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shopping Cart</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f6fa; color: #2f3640; }
+  header { background: #2c3e50; color: white; padding: 16px 30px; font-size: 1.4rem; font-weight: bold; }
+  .layout { display: flex; gap: 24px; padding: 24px; max-width: 1100px; margin: auto; }
+  .products { flex: 2; }
+  .cart-panel { flex: 1; }
+  h2 { margin-bottom: 16px; font-size: 1.1rem; color: #2c3e50; }
+  .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .product-card { background: white; border-radius: 10px; padding: 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.09); transition: transform .2s; }
+  .product-card:hover { transform: translateY(-3px); }
+  .product-card .icon { font-size: 2.4rem; margin-bottom: 8px; }
+  .product-card h3 { font-size: 0.95rem; margin-bottom: 4px; }
+  .product-card .price { color: #27ae60; font-weight: bold; margin-bottom: 12px; }
+  .btn-add { background: #2980b9; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; width: 100%; font-size: 0.85rem; }
+  .btn-add:hover { background: #1a6fa8; }
+  .cart-panel .inner { background: white; border-radius: 10px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.09); position: sticky; top: 20px; }
+  .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #eee; font-size: 0.88rem; }
+  .cart-item:last-of-type { border: none; }
+  .item-info { flex: 1; }
+  .item-name { font-weight: 600; }
+  .item-price { color: #7f8c8d; font-size: 0.82rem; }
+  .btn-remove { background: #e74c3c; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.78rem; }
+  .total-bar { margin-top: 14px; padding-top: 12px; border-top: 2px solid #2c3e50; display: flex; justify-content: space-between; font-weight: bold; font-size: 1rem; }
+  .empty { color: #aaa; text-align: center; padding: 20px 0; font-size: 0.9rem; }
+  .count-badge { background: #e74c3c; color: white; border-radius: 50%; padding: 2px 7px; font-size: 0.75rem; margin-left: 6px; }
+</style>
+</head>
+<body>
+<header>🛒 ShopEasy &nbsp;<span id="badge" style="display:none" class="count-badge">0</span></header>
+<div class="layout">
+  <!-- Products -->
+  <div class="products">
+    <h2>🏪 Products</h2>
+    <div class="product-grid" id="productGrid"></div>
+  </div>
+
+  <!-- Cart -->
+  <div class="cart-panel">
+    <h2>🧾 Your Cart</h2>
+    <div class="inner">
+      <div id="cartItems"><div class="empty">Your cart is empty.</div></div>
+      <div class="total-bar">
+        <span>Total</span>
+        <span id="totalPrice">₦0.00</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Step 1: Product data ─────────────────────────────────────
+const products = [
+  { id: 1, name: "Wireless Headphones", price: 45000, icon: "🎧" },
+  { id: 2, name: "Smart Watch",          price: 78000, icon: "⌚" },
+  { id: 3, name: "Laptop Stand",         price: 12500, icon: "💻" },
+  { id: 4, name: "Mechanical Keyboard",  price: 32000, icon: "⌨️" },
+  { id: 5, name: "USB-C Hub",            price: 18000, icon: "🔌" },
+  { id: 6, name: "Webcam HD",            price: 27500, icon: "📷" },
+];
+
+// ─── Step 2: Cart state ───────────────────────────────────────
+let cart = [];   // each item: { ...product, cartId }
+
+// ─── Step 3: Render products ──────────────────────────────────
+function renderProducts() {
+  document.getElementById('productGrid').innerHTML = products.map(p => `
+    <div class="product-card">
+      <div class="icon">${p.icon}</div>
+      <h3>${p.name}</h3>
+      <div class="price">₦${p.price.toLocaleString()}</div>
+      <button class="btn-add" onclick="addToCart(${p.id})">Add to Cart</button>
+    </div>`).join('');
+}
+
+// ─── Step 4: Add to cart ──────────────────────────────────────
+function addToCart(id) {
+  const product = products.find(p => p.id === id);
+  cart.push({ ...product, cartId: Date.now() + Math.random() });
+  renderCart();
+}
+
+// ─── Step 5: Remove from cart ─────────────────────────────────
+function removeFromCart(cartId) {
+  cart = cart.filter(item => item.cartId !== cartId);
+  renderCart();
+}
+
+// ─── Step 6: Render cart & total ─────────────────────────────
+function renderCart() {
+  const container = document.getElementById('cartItems');
+  const badge     = document.getElementById('badge');
+
+  if (!cart.length) {
+    container.innerHTML = '<div class="empty">Your cart is empty.</div>';
+    badge.style.display = 'none';
+  } else {
+    container.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <div class="item-info">
+          <div class="item-name">${item.icon} ${item.name}</div>
+          <div class="item-price">₦${item.price.toLocaleString()}</div>
+        </div>
+        <button class="btn-remove" onclick="removeFromCart(${item.cartId})">Remove</button>
+      </div>`).join('');
+    badge.textContent    = cart.length;
+    badge.style.display  = 'inline';
+  }
+
+  // Running total
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+  document.getElementById('totalPrice').textContent = `₦${total.toLocaleString()}.00`;
+}
+
+renderProducts();
+renderCart();
+</script>
+</body>
+</html>

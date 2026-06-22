@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Registration Form Validator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg,#667eea,#764ba2); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: white; border-radius: 16px; padding: 36px; max-width: 480px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  h1 { text-align: center; color: #2c3e50; margin-bottom: 6px; font-size: 1.4rem; }
+  p.sub { text-align: center; color: #999; font-size: 0.85rem; margin-bottom: 28px; }
+  .field { margin-bottom: 20px; }
+  label { display: block; font-size: 0.85rem; font-weight: 600; color: #555; margin-bottom: 6px; }
+  input { width: 100%; padding: 11px 14px; border: 2px solid #ddd; border-radius: 8px; font-size: 0.95rem; outline: none; transition: border-color .2s; }
+  input:focus { border-color: #667eea; }
+  input.valid   { border-color: #27ae60; }
+  input.invalid { border-color: #e74c3c; }
+  .hint { font-size: 0.78rem; color: #999; margin-top: 4px; }
+  .feedback { font-size: 0.8rem; margin-top: 5px; font-weight: 500; display: flex; align-items: center; gap: 5px; min-height: 18px; }
+  .feedback.ok  { color: #27ae60; }
+  .feedback.err { color: #e74c3c; }
+  /* Password strength bar */
+  .strength-bar { display: flex; gap: 4px; margin-top: 6px; }
+  .strength-bar span { flex: 1; height: 4px; border-radius: 4px; background: #eee; transition: background .3s; }
+  /* Submit button */
+  button[type="submit"] { width: 100%; padding: 13px; background: #667eea; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 8px; transition: background .2s; }
+  button[type="submit"]:hover { background: #5563de; }
+  button[type="submit"]:disabled { background: #ccc; cursor: not-allowed; }
+  .success-msg { display: none; text-align: center; padding: 16px; background: #eafaf1; border-radius: 8px; color: #1e8449; font-weight: 600; margin-top: 12px; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>📝 Create Account</h1>
+  <p class="sub">All fields are validated in real-time</p>
+
+  <div class="field">
+    <label>Username</label>
+    <input type="text" id="username" placeholder="e.g. john_doe99" oninput="validateUsername()" />
+    <div class="hint">Alphanumeric, 5–15 characters</div>
+    <div class="feedback" id="fbUsername"></div>
+  </div>
+
+  <div class="field">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Min 8 chars" oninput="validatePassword()" />
+    <div class="strength-bar">
+      <span id="s1"></span><span id="s2"></span><span id="s3"></span><span id="s4"></span>
+    </div>
+    <div class="hint">Min 8 chars, 1 uppercase, 1 digit, 1 special character</div>
+    <div class="feedback" id="fbPassword"></div>
+  </div>
+
+  <div class="field">
+    <label>Nigerian Phone Number</label>
+    <input type="text" id="phone" placeholder="+2348012345678" oninput="validatePhone()" maxlength="14" />
+    <div class="hint">Format: +234 followed by 10 digits</div>
+    <div class="feedback" id="fbPhone"></div>
+  </div>
+
+  <button type="submit" id="submitBtn" disabled onclick="submitForm()">Create Account</button>
+  <div class="success-msg" id="successMsg">🎉 Account created successfully!</div>
+</div>
+
+<script>
+// ─── Step 1: Track validity state ────────────────────────────
+const validity = { username: false, password: false, phone: false };
+
+// ─── Step 2: Username validation ─────────────────────────────
+// Rule: alphanumeric only, 5–15 characters
+function validateUsername() {
+  const val   = document.getElementById('username').value;
+  const regex = /^[a-zA-Z0-9]{5,15}$/;
+  const ok    = regex.test(val);
+
+  setFeedback('username', 'fbUsername', ok,
+    ok ? '✅ Username looks good!' :
+    val.length < 5 ? '❌ Too short (min 5 characters)' :
+    val.length > 15 ? '❌ Too long (max 15 characters)' :
+    '❌ Only letters and numbers allowed');
+
+  validity.username = ok;
+  updateSubmit();
+}
+
+// ─── Step 3: Password validation ─────────────────────────────
+// Rules: min 8 chars, 1 uppercase, 1 digit, 1 special char
+function validatePassword() {
+  const val = document.getElementById('password').value;
+
+  const checks = {
+    length:  val.length >= 8,
+    upper:   /[A-Z]/.test(val),
+    digit:   /[0-9]/.test(val),
+    special: /[!@#$%^&*(),.?":{}|<>_\-]/.test(val),
+  };
+
+  const passed = Object.values(checks).filter(Boolean).length;
+  const ok     = passed === 4;
+  const colors = ['#eee','#e74c3c','#e67e22','#f1c40f','#27ae60'];
+
+  // Strength bar (4 segments)
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('s' + i).style.background = i <= passed ? colors[passed] : '#eee';
+  }
+
+  const missing = [];
+  if (!checks.length)  missing.push('8+ characters');
+  if (!checks.upper)   missing.push('1 uppercase');
+  if (!checks.digit)   missing.push('1 digit');
+  if (!checks.special) missing.push('1 special char');
+
+  setFeedback('password', 'fbPassword', ok,
+    ok ? '✅ Strong password!' : `❌ Missing: ${missing.join(', ')}`);
+
+  validity.password = ok;
+  updateSubmit();
+}
+
+// ─── Step 4: Phone validation ────────────────────────────────
+// Rule: +234 followed by exactly 10 digits
+function validatePhone() {
+  const val   = document.getElementById('phone').value;
+  const regex = /^\+234[0-9]{10}$/;
+  const ok    = regex.test(val);
+
+  setFeedback('phone', 'fbPhone', ok,
+    ok ? '✅ Valid Nigerian number!' :
+    !val.startsWith('+234') ? '❌ Must start with +234' :
+    '❌ Must have exactly 10 digits after +234');
+
+  validity.phone = ok;
+  updateSubmit();
+}
+
+// ─── Step 5: Helper: update input style & feedback text ───────
+function setFeedback(inputId, fbId, ok, message) {
+  const input = document.getElementById(inputId);
+  const fb    = document.getElementById(fbId);
+  input.className  = ok ? 'valid' : 'invalid';
+  fb.textContent   = message;
+  fb.className     = `feedback ${ok ? 'ok' : 'err'}`;
+}
+
+// ─── Step 6: Enable submit only when all fields are valid ─────
+function updateSubmit() {
+  const allValid = Object.values(validity).every(Boolean);
+  document.getElementById('submitBtn').disabled = !allValid;
+}
+
+// ─── Step 7: Handle form submission ──────────────────────────
+function submitForm() {
+  document.getElementById('successMsg').style.display = 'block';
+  document.getElementById('submitBtn').textContent = '✅ Done!';
+  document.getElementById('submitBtn').disabled = true;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Library Management System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; padding: 30px; color: #333; }
+  h1 { text-align: center; margin-bottom: 24px; color: #2c3e50; }
+  .container { max-width: 800px; margin: auto; }
+  .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  h2 { margin-bottom: 14px; color: #34495e; font-size: 1.1rem; }
+  input { width: 100%; padding: 9px 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.95rem; }
+  button { padding: 9px 18px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; margin-right: 6px; }
+  .btn-add { background: #27ae60; color: white; }
+  .btn-borrow { background: #2980b9; color: white; }
+  .btn-return { background: #8e44ad; color: white; }
+  .btn-list { background: #e67e22; color: white; }
+  .book-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 6px; margin-bottom: 8px; font-size: 0.9rem; }
+  .available { background: #eafaf1; border-left: 4px solid #27ae60; }
+  .unavailable { background: #fdf2f2; border-left: 4px solid #e74c3c; }
+  .badge { font-size: 0.75rem; padding: 3px 10px; border-radius: 12px; color: white; }
+  .badge.avail { background: #27ae60; }
+  .badge.unavail { background: #e74c3c; }
+  #output { margin-top: 12px; }
+  .msg { padding: 10px; border-radius: 6px; background: #eef2ff; border-left: 4px solid #5563de; font-size: 0.9rem; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📚 Library Management System</h1>
+
+  <!-- Add Book -->
+  <div class="card">
+    <h2>➕ Add a Book</h2>
+    <input id="title" placeholder="Title" />
+    <input id="author" placeholder="Author" />
+    <input id="year" placeholder="Year" type="number" />
+    <button class="btn-add" onclick="addBook()">Add Book</button>
+    <div id="addMsg"></div>
+  </div>
+
+  <!-- Borrow / Return -->
+  <div class="card">
+    <h2>🔄 Borrow / Return a Book</h2>
+    <input id="borrowTitle" placeholder="Enter book title" />
+    <button class="btn-borrow" onclick="borrowBook()">Borrow</button>
+    <button class="btn-return" onclick="returnBook()">Return</button>
+    <div id="borrowMsg"></div>
+  </div>
+
+  <!-- List Available -->
+  <div class="card">
+    <h2>📋 Available Books</h2>
+    <button class="btn-list" onclick="listBooks()">Show Available Books</button>
+    <div id="output"></div>
+  </div>
+</div>
+
+<script>
+// ─── Step 1: Book class ───────────────────────────────────────
+class Book {
+  constructor(title, author, year) {
+    this.title     = title;
+    this.author    = author;
+    this.year      = year;
+    this.available = true;   // all books start as available
+  }
+}
+
+// ─── Step 2: Library class ────────────────────────────────────
+class Library {
+  constructor() {
+    this.books = [];
+  }
+
+  addBook(book) {
+    this.books.push(book);
+    return `"${book.title}" added to the library.`;
+  }
+
+  borrowBook(title) {
+    const book = this.books.find(b => b.title.toLowerCase() === title.toLowerCase());
+    if (!book)            return `❌ Book "${title}" not found.`;
+    if (!book.available)  return `⚠️ "${title}" is already borrowed.`;
+    book.available = false;
+    return `✅ You borrowed "${title}".`;
+  }
+
+  returnBook(title) {
+    const book = this.books.find(b => b.title.toLowerCase() === title.toLowerCase());
+    if (!book)           return `❌ Book "${title}" not found.`;
+    if (book.available)  return `⚠️ "${title}" was not borrowed.`;
+    book.available = true;
+    return `✅ "${title}" returned successfully.`;
+  }
+
+  listAvailable() {
+    return this.books.filter(b => b.available);
+  }
+}
+
+// ─── Step 3: Wire up the UI ───────────────────────────────────
+const library = new Library();
+
+// Pre-load some books
+library.addBook(new Book("The Great Gatsby", "F. Scott Fitzgerald", 1925));
+library.addBook(new Book("To Kill a Mockingbird", "Harper Lee", 1960));
+library.addBook(new Book("1984", "George Orwell", 1949));
+
+function addBook() {
+  const title  = document.getElementById('title').value.trim();
+  const author = document.getElementById('author').value.trim();
+  const year   = document.getElementById('year').value.trim();
+  if (!title || !author || !year) {
+    showMsg('addMsg', '⚠️ Please fill in all fields.'); return;
+  }
+  const msg = library.addBook(new Book(title, author, +year));
+  showMsg('addMsg', msg);
+  ['title','author','year'].forEach(id => document.getElementById(id).value = '');
+  listBooks();
+}
+
+function borrowBook() {
+  const title = document.getElementById('borrowTitle').value.trim();
+  if (!title) { showMsg('borrowMsg', '⚠️ Enter a title.'); return; }
+  showMsg('borrowMsg', library.borrowBook(title));
+  listBooks();
+}
+
+function returnBook() {
+  const title = document.getElementById('borrowTitle').value.trim();
+  if (!title) { showMsg('borrowMsg', '⚠️ Enter a title.'); return; }
+  showMsg('borrowMsg', library.returnBook(title));
+  listBooks();
+}
+
+function listBooks() {
+  const out   = document.getElementById('output');
+  const avail = library.listAvailable();
+  if (!avail.length) { out.innerHTML = '<div class="msg">No books currently available.</div>'; return; }
+  out.innerHTML = avail.map(b => `
+    <div class="book-row available">
+      <div><strong>${b.title}</strong> &mdash; ${b.author} (${b.year})</div>
+      <span class="badge avail">Available</span>
+    </div>`).join('');
+}
+
+function showMsg(id, text) {
+  document.getElementById(id).innerHTML = `<div class="msg">${text}</div>`;
+}
+
+listBooks(); // initial render
+</script>
+</body>
+</html>
